@@ -1,0 +1,21 @@
+iframe {
+  width: 100%;
+  aspect-ratio: 16/10;
+}
+
+#arch-diagram-container>svg {
+  max-width: 100%;
+  height: auto;
+  fill: var(--tx) !important;
+
+  &>g {
+    width: 100%;
+  }
+  
+  path {
+    stroke: var(--tx);
+  }
+  path[fill="#3a414a"] {
+    fill: var(--tx) !important;
+  }
+}

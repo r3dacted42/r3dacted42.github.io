@@ -41,3 +41,21 @@ export function getDate(timeStr: string) {
   const date = new Date(timeStr);
   return date.toLocaleDateString("ja-JP");
 }
+
+export async function urlToSVG(url: string, setViewBox = false): Promise<string> {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return "";
+    const svgText = await res.text();
+    if (setViewBox) {
+      const widthMatch = svgText.match(/width="([\d.]+)"/);
+      const heightMatch = svgText.match(/height="([\d.]+)"/);
+      const viewBox = widthMatch && heightMatch ? `viewBox="0 0 ${widthMatch[1]} ${heightMatch[1]}"` : `viewBox="0 0 100 100"`;
+      return svgText.replace(/<svg([^>]+)>/, `<svg$1 ${viewBox}>`);
+    }
+    return svgText;
+  } catch (error) {
+    console.error(`Failed to fetch SVG from ${url}:`, error);
+    return "";
+  }
+}

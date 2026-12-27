@@ -39,7 +39,7 @@ const { title, description, ghUrl, updated } = frontmatter;
       <p>
         <small>{getDate(updated)}</small>
       </p>
-      <LinkPreview href={ghUrl} title={`r3dacted42/${slug} on GitHub`} />
+      <LinkPreview href={ghUrl} fallbackTitle={`r3dacted42/${slug} on GitHub`} />
     </header>
 
     <main>

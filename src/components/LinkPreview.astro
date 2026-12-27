@@ -1,27 +1,31 @@
 ---
-import { getLinkPreview } from "link-preview-js";
+import { getLinkPreview } from "link-preview-js/mobile";
 import extlinkIcon from "../assets/svg/extlink.svg?raw";
 
 interface Props {
   href: string;
-  title: string;
+  title?: string;
   description?: string;
   imgSrc?: string;
+  fallbackTitle?: string;
+  fallbackDescription?: string;
+  fallbackImgSrc?: string;
 }
 
-const { title, href, description, imgSrc } = Astro.props;
+const { href, title, description, imgSrc, fallbackTitle, fallbackDescription, fallbackImgSrc } = Astro.props;
 
-let _title = title;
-let _description = description ?? "";
-let _imgSrc = imgSrc ?? "";
+let _title = title ?? fallbackTitle ?? "";
+let _description = description ?? fallbackDescription ?? "";
+let _imgSrc = imgSrc ?? fallbackImgSrc ?? "";
 
 try {
   const details = await getLinkPreview(href);
-  if ("title" in details) {
+  if ("title" in details && details.title && !title)
     _title = details.title;
-    _description = details.description ?? "";
-    _imgSrc = details.images[0] ?? "";
-  }
+  if ("description" in details && details.description && !description)
+    _description = details.description;
+  if ("images" in details && details.images && details.images.length > 0 && !imgSrc)
+    _imgSrc = details.images[0];
 } catch (e) {
   console.warn(e);
 }

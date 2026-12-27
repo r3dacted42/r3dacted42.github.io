@@ -2,19 +2,13 @@
 import "../style.css";
 import Navigation from "../components/Navigation.astro";
 import Footer from "../components/Footer.astro";
-import { getDate, getProjects } from "../utils";
+import { getDate, getProjects, urlToSVG } from "../utils";
 
 const posts = getProjects().sort((a, b) => {
   const d1 = new Date(a.frontmatter.updated);
   const d2 = new Date(b.frontmatter.updated);
   return d2.getTime() - d1.getTime();
 });
-
-const iconSvg = async (url: string) => {
-  const res = await fetch(url);
-  if (!res.ok) return "?";
-  return res.text();
-};
 ---
 
 <html lang="en">
@@ -40,7 +34,7 @@ const iconSvg = async (url: string) => {
               <a class="project-entry" href={`/projects/${p.frontmatter.slug}`}>
                 <span class="title">{p.frontmatter.title}</span>
                 <span>{p.frontmatter.description}</span>
-                <Fragment set:html={iconSvg(p.frontmatter.skillIconsUrl)} />
+                <Fragment set:html={urlToSVG(p.frontmatter.skillIconsUrl)} />
                 <small>{getDate(p.frontmatter.updated)}</small>
               </a>
             </div>
