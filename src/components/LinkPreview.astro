@@ -1,5 +1,5 @@
 ---
-import { getLinkPreview } from "link-preview-js/mobile";
+import { getLinkMetadata, type LinkMetadata } from "../lib/linkPreview";
 import extlinkIcon from "../assets/svg/extlink.svg?raw";
 
 interface Props {
@@ -14,21 +14,16 @@ interface Props {
 
 const { href, title, description, imgSrc, fallbackTitle, fallbackDescription, fallbackImgSrc } = Astro.props;
 
-let _title = title ?? fallbackTitle ?? "";
-let _description = description ?? fallbackDescription ?? "";
-let _imgSrc = imgSrc ?? fallbackImgSrc ?? "";
-
+let metadata: LinkMetadata = {};
 try {
-  const details = await getLinkPreview(href);
-  if ("title" in details && details.title && !title)
-    _title = details.title;
-  if ("description" in details && details.description && !description)
-    _description = details.description;
-  if ("images" in details && details.images && details.images.length > 0 && !imgSrc)
-    _imgSrc = details.images[0];
-} catch (e) {
-  console.warn(e);
+  metadata = await getLinkMetadata(href);
+} catch (error) {
+  console.warn(`[LinkPreview] Could not load metadata for ${href}:`, error);
 }
+
+const _title = title || metadata.title || fallbackTitle || "";
+const _description = description || metadata.description || fallbackDescription || "";
+const _imgSrc = imgSrc || metadata.image || fallbackImgSrc || "";
 ---
 
 <a href={href} target="_blank">
