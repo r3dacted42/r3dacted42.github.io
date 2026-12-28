@@ -4,10 +4,10 @@ import meowSp from "../assets/audio/meow-sp.mp3";
 ---
 
 <div id="meow-kaomoji" data-meow={meow} data-meow-sp={meowSp}>
-  <span></span>
+  <span class="animate-notice"></span>
 </div>
 <div id="combo-reset-popup">
-  <img src="https://cataas.com/cat/gif" />
+  <img src="https://cataas.com/cat/gif" alt="random cat gif" />
 </div>
 
 <script is:inline type="module">
@@ -52,13 +52,14 @@ import meowSp from "../assets/audio/meow-sp.mp3";
     const audioCtx = new AudioCtx();
     const COMBO_DURATION_MS = 3000;
     const COOLDOWN_DURATION_MS = 5000;
+    const MAX_IMG_RETRIES = 5;
 
     let meowBuffer = null;
     let meowSpBuffer = null;
     let lastIdx = -1;
     let comboCount = 0;
     let resetTimerId = null;
-    let comboEndTime = 0;
+    let imgRetryCount = 0;
 
     async function loadAudioBuffer(url) {
       const response = await fetch(url);
@@ -74,7 +75,7 @@ import meowSp from "../assets/audio/meow-sp.mp3";
         meowBuffer = defaultBuf;
         meowSpBuffer = specialBuf;
       })
-      .catch((err) => console.error("Failed to load audio:", err));
+      .catch((err) => console.error("failed to load audio:", err));
 
     function playBuffer(buffer) {
       if (!buffer) return;
@@ -85,7 +86,7 @@ import meowSp from "../assets/audio/meow-sp.mp3";
       source.start(0);
     }
 
-    function randomCat() {
+    function nextCatKaomoji() {
       let newIdx = Math.floor(Math.random() * cats.length);
       if (newIdx === lastIdx) newIdx = (lastIdx + 1) % cats.length;
       textEl.innerText = cats.at(newIdx);
@@ -112,6 +113,11 @@ import meowSp from "../assets/audio/meow-sp.mp3";
       comboCount = 0;
       clearTimeout(resetTimerId);
       resetTimerId = null;
+      parentEl.classList.remove("animate-combo");
+    }
+
+    function loadNextCatGIF() {
+      cooldownImg.src = `https://cataas.com/cat/gif?v=${Date.now()}`;
     }
 
     function cooldown() {
@@ -119,31 +125,46 @@ import meowSp from "../assets/audio/meow-sp.mp3";
       cooldownEl.classList.add("active");
       setTimeout(() => {
         cooldownEl.classList.remove("active");
-        cooldownImg.src = `https://cataas.com/cat/gif?v=${performance.now()}`;
+        loadNextCatGIF();
       }, COOLDOWN_DURATION_MS);
     }
 
-    function handleClick(ev) {
-      randomCat();
+    nextCatKaomoji();
+
+    parentEl.addEventListener("click", (ev) => {
+      nextCatKaomoji();
       comboCount++;
       const endCombo = comboCount === 42;
       playBuffer(endCombo ? meowSpBuffer : meowBuffer);
+      textEl.classList.remove("animate-notice");
+      parentEl.classList.add("animate-combo");
+
       textEl.classList.remove("animate-pop");
       void textEl.offsetWidth;
       textEl.classList.add("animate-pop");
 
-      if (comboCount > 3)
+      if (comboCount >= 3)
         spawnComboText(comboCount, ev.clientX, ev.clientY, endCombo);
       if (endCombo) cooldown();
       else {
-        comboEndTime = performance.now() + COMBO_DURATION_MS;
         clearTimeout(resetTimerId);
         resetTimerId = setTimeout(resetCombo, COMBO_DURATION_MS);
       }
-    }
+    });
 
-    randomCat();
-    parentEl.addEventListener("click", handleClick);
+    cooldownImg.addEventListener("load", () => {
+      imgRetryCount = 0;
+    });
+    cooldownImg.addEventListener("error", () => {
+      if (imgRetryCount < MAX_IMG_RETRIES) {
+        imgRetryCount++;
+        setTimeout(loadNextCatGIF, 500 * imgRetryCount);
+      } else {
+        console.warn("failed to load cat GIF after multiple retries :(");
+      }
+    });
+    if (cooldownImg.complete && cooldownImg.naturalWidth === 0)
+      loadNextCatGIF();
   });
 </script>
 
@@ -154,12 +175,45 @@ import meowSp from "../assets/audio/meow-sp.mp3";
     user-select: none;
     -webkit-user-select: none;
     -webkit-tap-highlight-color: transparent;
-    
+
     span {
       position: absolute;
       text-wrap: nowrap;
       word-break: keep-all;
     }
+  }
+
+  @keyframes notice {
+    0% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(1.1) rotate(-1deg);
+    }
+    75% {
+      tranform: scale(0.9) rotate(1deg);
+    }
+    100% {
+      transform: scale(1) rotate(0);
+    }
+  }
+  .animate-notice {
+    animation: notice 3s cubic-bezier(0.075, 0.82, 0.165, 1) infinite;
+  }
+
+  @keyframes combo {
+    0% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.75;
+    }
+    100% {
+      opacity: 1;
+    }
+  }
+  .animate-combo {
+    animation: combo 300ms cubic-bezier(0.165, 0.84, 0.44, 1) infinite;
   }
 
   @keyframes pop {
