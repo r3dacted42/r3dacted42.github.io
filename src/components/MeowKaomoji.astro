@@ -4,7 +4,10 @@ import meowSp from "../assets/audio/meow-sp.mp3";
 ---
 
 <div id="meow-kaomoji" data-meow={meow} data-meow-sp={meowSp}>
-  <span id="kaomoji-text"></span>
+  <span></span>
+</div>
+<div id="combo-reset-popup">
+  <img src="https://cataas.com/cat/gif" />
 </div>
 
 <script is:inline type="module">
@@ -42,14 +45,20 @@ import meowSp from "../assets/audio/meow-sp.mp3";
     ];
 
     const parentEl = document.getElementById("meow-kaomoji");
-    const textEl = document.getElementById("kaomoji-text");
+    const textEl = document.querySelector("#meow-kaomoji > span");
+    const cooldownEl = document.getElementById("combo-reset-popup");
+    const cooldownImg = document.querySelector("#combo-reset-popup > img");
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     const audioCtx = new AudioCtx();
+    const COMBO_DURATION_MS = 3000;
+    const COOLDOWN_DURATION_MS = 5000;
 
     let meowBuffer = null;
     let meowSpBuffer = null;
     let lastIdx = -1;
-    let clickCount = 0;
+    let comboCount = 0;
+    let resetTimerId = null;
+    let comboEndTime = 0;
 
     async function loadAudioBuffer(url) {
       const response = await fetch(url);
@@ -83,14 +92,54 @@ import meowSp from "../assets/audio/meow-sp.mp3";
       lastIdx = newIdx;
     }
 
-    function handleClick() {
+    function spawnComboText(comboCount, x, y, endCombo) {
+      const el = document.createElement("span");
+      el.className = "combo-text";
+      el.textContent = `x${comboCount}`;
+      const drift = (Math.random() - 0.5) * 8;
+      el.style.setProperty("--drift", `${drift}px`);
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+      if (endCombo) {
+        el.style.fontSize = "1.5rem";
+        el.style.color = "var(--tx)";
+      }
+      document.documentElement.append(el);
+      el.addEventListener("animationend", () => el.remove(), { once: true });
+    }
+
+    function resetCombo() {
+      comboCount = 0;
+      clearTimeout(resetTimerId);
+      resetTimerId = null;
+    }
+
+    function cooldown() {
+      resetCombo();
+      cooldownEl.classList.add("active");
+      setTimeout(() => {
+        cooldownEl.classList.remove("active");
+        cooldownImg.src = `https://cataas.com/cat/gif?v=${performance.now()}`;
+      }, COOLDOWN_DURATION_MS);
+    }
+
+    function handleClick(ev) {
       randomCat();
-      clickCount++;
-      const isSpecial = clickCount % 42 === 0;
-      playBuffer(isSpecial ? meowSpBuffer : meowBuffer);
+      comboCount++;
+      const endCombo = comboCount === 42;
+      playBuffer(endCombo ? meowSpBuffer : meowBuffer);
       textEl.classList.remove("animate-pop");
       void textEl.offsetWidth;
       textEl.classList.add("animate-pop");
+
+      if (comboCount > 3)
+        spawnComboText(comboCount, ev.clientX, ev.clientY, endCombo);
+      if (endCombo) cooldown();
+      else {
+        comboEndTime = performance.now() + COMBO_DURATION_MS;
+        clearTimeout(resetTimerId);
+        resetTimerId = setTimeout(resetCombo, COMBO_DURATION_MS);
+      }
     }
 
     randomCat();
@@ -105,12 +154,12 @@ import meowSp from "../assets/audio/meow-sp.mp3";
     user-select: none;
     -webkit-user-select: none;
     -webkit-tap-highlight-color: transparent;
-  }
-
-  #kaomoji-text {
-    position: absolute;
-    text-wrap: nowrap;
-    word-break: keep-all;
+    
+    span {
+      position: absolute;
+      text-wrap: nowrap;
+      word-break: keep-all;
+    }
   }
 
   @keyframes pop {
@@ -129,5 +178,57 @@ import meowSp from "../assets/audio/meow-sp.mp3";
   }
   .animate-pop {
     animation: pop 220ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  :global(.combo-text) {
+    position: absolute;
+    transform: translateX(-50%);
+    font-family: var(--font-mono);
+    color: var(--tx-2);
+    font-size: 0.85rem;
+    font-weight: 700;
+    pointer-events: none;
+    user-select: none;
+    white-space: nowrap;
+    animation: floatUpFade 0.8s ease-out forwards;
+  }
+
+  @keyframes floatUpFade {
+    0% {
+      opacity: 1;
+      transform: translate(calc(-50% + var(--drift, 0px)), 0) scale(0.9);
+    }
+    20% {
+      transform: translate(calc(-50% + var(--drift, 0px)), -10px) scale(1.1);
+    }
+    80% {
+      opacity: 0.8;
+    }
+    100% {
+      opacity: 0;
+      transform: translate(calc(-50% + var(--drift, 0px)), -48px) scale(1);
+    }
+  }
+
+  #combo-reset-popup {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    background: #000c;
+    user-select: none;
+    height: 100dvh;
+    width: 100dvw;
+
+    img {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+    }
+  }
+
+  #combo-reset-popup.active {
+    display: block;
   }
 </style>
