@@ -188,28 +188,31 @@ import meowSp from "../assets/audio/meow-sp.mp3";
       transform: scale(1);
     }
     50% {
-      transform: scale(1.1) rotate(-1deg);
+      transform: scale(1.2) rotate(-1deg);
     }
     75% {
-      tranform: scale(0.9) rotate(1deg);
+      tranform: scale(0.8) rotate(2deg);
     }
     100% {
       transform: scale(1) rotate(0);
     }
   }
   .animate-notice {
-    animation: notice 3s cubic-bezier(0.075, 0.82, 0.165, 1) infinite;
+    animation: notice 2s cubic-bezier(0.075, 0.82, 0.165, 1) infinite;
   }
 
   @keyframes combo {
     0% {
       opacity: 1;
+      transform: scale(1);
     }
     50% {
       opacity: 0.75;
+      transform: scale(0.95);
     }
     100% {
       opacity: 1;
+      transform: scale(1);
     }
   }
   .animate-combo {
