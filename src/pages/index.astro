@@ -20,9 +20,7 @@ import Footer from "../components/Footer.astro";
     </header>
 
     <main>
-      <p>
-        Welcome to my site! I love cats, trees, and making fun stuff.
-      </p>
+      <p>Welcome to my site! I love cats, trees, and making fun stuff.</p>
     </main>
 
     <Footer />
@@ -30,7 +28,14 @@ import Footer from "../components/Footer.astro";
     <script is:inline type="module">
       import { Neko } from "https://cdn.jsdelivr.net/npm/neko-ts@0.0.7/dist/neko-ts.min.js";
       document.addEventListener("DOMContentLoaded", () => {
-        new Neko({ parent: document.documentElement });
+        const h1Rect = document.querySelector("h1").getBoundingClientRect();
+        new Neko({
+          parent: document.documentElement,
+          origin: {
+            x: h1Rect.left + h1Rect.width - 16,
+            y: h1Rect.top + h1Rect.height / 2,
+          },
+        });
       });
     </script>
 
