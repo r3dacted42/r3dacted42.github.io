@@ -1,4 +1,6 @@
 ---
+import ScreenSaver from "./ScreenSaver.astro";
+
 const allRoutes = [
   { href: "/", title: "home" },
   { href: "/projects/", title: "projects" },
@@ -22,6 +24,7 @@ const routes = allRoutes.map((r) => ({
     ))
   }
 </nav>
+<ScreenSaver />
 
 <style>
   nav {

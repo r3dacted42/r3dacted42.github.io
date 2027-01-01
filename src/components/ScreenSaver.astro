@@ -1,0 +1,148 @@
+<div id="screensaver-bg">
+  <div class="logo">
+    <span class="kaomoji">⚞^•⩊•^⚟</span>
+    <span class="neko">N E K O</span>
+  </div>
+</div>
+
+<script is:inline type="module">
+  document.addEventListener("DOMContentLoaded", () => {
+    const ssBg = document.getElementById("screensaver-bg");
+    const logo = document.querySelector("#screensaver-bg > .logo");
+    const colors = [
+      "#ff8fab", // bubble gum
+      "#80ffdb", // seafoam
+      "#ffe66d", // banana yellow
+      "#c77dff", // lavender
+      "#72efdd", // aqua
+      "#ff9f1c", // tangerine
+    ];
+    const IDLE_DURATION = 60_000;
+
+    let timerId = null;
+    let animationFrameId = null;
+    let maxX = 0;
+    let maxY = 0;
+    let lastFrameTime = null;
+    let colorIdx = 0;
+    let x = 0;
+    let y = 0;
+    let velocityX = 0.125;
+    let velocityY = 0.125;
+
+    function updateBounds() {
+      const logoRect = logo.getBoundingClientRect();
+      maxX = Math.max(0, window.innerWidth - logoRect.width);
+      maxY = Math.max(0, window.innerHeight - logoRect.height);
+    }
+    document.addEventListener("resize", () => {
+      if (ssBg.classList.contains("active")) updateBounds();
+    });
+
+    function onInteraction() {
+      clearTimeout(timerId);
+      cancelAnimationFrame(animationFrameId);
+      lastFrameTime = null;
+      ssBg.classList.remove("active");
+
+      timerId = setTimeout(() => {
+        ssBg.classList.add("active");
+        updateBounds();
+        animationFrameId = requestAnimationFrame(animate);
+      }, IDLE_DURATION);
+    }
+
+    document.addEventListener("pointermove", onInteraction);
+    document.addEventListener("pointerdown", onInteraction);
+    document.addEventListener("keydown", onInteraction);
+    document.addEventListener("wheel", onInteraction, { passive: true });
+    onInteraction();
+
+    function nextColor() {
+      colorIdx = (colorIdx + 1) % colors.length;
+      logo.style.setProperty(`--logo-color`, colors[colorIdx]);
+    }
+
+    function animate(t) {
+      const dt = Math.min(t - (lastFrameTime ?? t), 50);
+      lastFrameTime = t;
+
+      x += velocityX * dt;
+      y += velocityY * dt;
+
+      if (x >= maxX && velocityX > 0) {
+        x = maxX;
+        velocityX *= -1;
+        nextColor();
+      } else if (x <= 0 && velocityX < 0) {
+        x = 0;
+        velocityX *= -1;
+        nextColor();
+      }
+
+      if (y >= maxY && velocityY > 0) {
+        y = maxY;
+        velocityY *= -1;
+        nextColor();
+      } else if (y <= 0 && velocityY < 0) {
+        y = 0;
+        velocityY *= -1;
+        nextColor();
+      }
+
+      logo.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+
+      if (ssBg.classList.contains("active"))
+        animationFrameId = requestAnimationFrame(animate);
+    }
+  });
+</script>
+
+<style>
+  #screensaver-bg {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100dvh;
+    width: 100dvw;
+    background: black;
+    z-index: 7;
+    pointer-events: none;
+
+    &.active {
+      display: block;
+    }
+  }
+
+  .logo {
+    --logo-color: aqua;
+
+    position: absolute;
+    left: 0;
+    top: 0;
+    color: var(--logo-color);
+    display: flex;
+    flex-direction: column;
+    transition-duration: 0ms;
+    will-change: transform;
+    filter: drop-shadow(0 0 6px var(--logo-color));
+
+    .kaomoji {
+      font-size: 4rem;
+      transition-duration: 0ms;
+    }
+
+    .neko {
+      font-size: 2rem;
+      font-weight: bolder;
+      background-color: var(--logo-color);
+      color: rgba(0, 0, 0, 0.75);
+      text-shadow: 0 0 4px var(--logo-color);
+      text-align: center;
+      letter-spacing: 0.5rem;
+      clip-path: ellipse();
+      transition-duration: 0ms;
+    }
+  }
+</style>
